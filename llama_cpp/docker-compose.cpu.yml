@@ -1,0 +1,26 @@
+version: "3.9"
+
+services:
+  llama_cpp_cpu:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: llama-cpp-server-cpu
+
+    command:
+      - "-m"
+      - "${LLAMA_MODEL_PATH:-/models/model.gguf}"
+      - "--port"
+      - "${LLAMA_PORT:-8080}"
+      - "--host"
+      - "0.0.0.0"
+      - "-n"
+      - "${LLAMA_MAX_TOKENS:-512}"
+
+    # Host directory containing *.gguf models
+    volumes:
+      - "${LLAMA_MODELS_DIR:-/opt/llama-models}:/models"
+
+    ports:
+      - "${LLAMA_PORT:-8080}:8080"
+
+    restart: unless-stopped
+

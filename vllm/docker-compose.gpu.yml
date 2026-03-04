@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  vllm:
+    image: vllm/vllm-openai:nightly-8fa68a8ce45641420a080920fccd9139aba80613
+    container_name: vllm-openai
+
+    # Arguments are passed to the built-in `vllm serve` entrypoint
+    command:
+      - "--model"
+      - "${VLLM_MODEL:-meta-llama/Llama-3.1-8B-Instruct}"
+      - "--dtype"
+      - "${VLLM_DTYPE:-auto}"
+      - "--api-key"
+      - "${VLLM_API_KEY:-change-me}"
+      - "--tensor-parallel-size"
+      - "${VLLM_TP_SIZE:-1}"
+
+    environment:
+      HF_TOKEN: "${HF_TOKEN:?Set HF_TOKEN with a Hugging Face access token}"
+
+    ports:
+      - "${VLLM_PORT:-8000}:8000"
+
+    # IMPORTANT: use an absolute host path here in production
+    volumes:
+      - "${HF_CACHE_DIR:-/opt/hf-cache}:/root/.cache/huggingface"
+
+    # NVIDIA GPU reservation (Compose v2+ with Docker Engine 19.03+)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: "${VLLM_GPU_COUNT:-1}"
+              capabilities: ["gpu"]
+
+    shm_size: "16g"
+
+    restart: unless-stopped
+

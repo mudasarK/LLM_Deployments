@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  sglang:
+    image: lmsysorg/sglang:latest-runtime
+    container_name: sglang-server
+
+    command:
+      - "python3"
+      - "-m"
+      - "sglang.launch_server"
+      - "--model-path"
+      - "${SGLANG_MODEL:-meta-llama/Llama-3.1-8B-Instruct}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "30000"
+
+    environment:
+      HF_TOKEN: "${HF_TOKEN:?Set HF_TOKEN with a Hugging Face access token}"
+
+    ports:
+      - "${SGLANG_PORT:-30000}:30000"
+
+    # IMPORTANT: use an absolute path for HF cache in production
+    volumes:
+      - "${HF_CACHE_DIR:-/opt/hf-cache}:/root/.cache/huggingface"
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: "${SGLANG_GPU_COUNT:-1}"
+              capabilities: ["gpu"]
+
+    shm_size: "32g"
+    ipc: host
+    restart: unless-stopped
+

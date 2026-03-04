@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  llama_cpp_gpu:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: llama-cpp-server-gpu
+
+    command:
+      - "-m"
+      - "${LLAMA_MODEL_PATH:-/models/model.gguf}"
+      - "--port"
+      - "${LLAMA_PORT:-8080}"
+      - "--host"
+      - "0.0.0.0"
+      - "-n"
+      - "${LLAMA_MAX_TOKENS:-512}"
+      - "--n-gpu-layers"
+      - "${LLAMA_N_GPU_LAYERS:-999}"
+
+    # Host directory containing *.gguf models
+    volumes:
+      - "${LLAMA_MODELS_DIR:-/opt/llama-models}:/models"
+
+    ports:
+      - "${LLAMA_PORT:-8080}:8080"
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: "${LLAMA_GPU_COUNT:-1}"
+              capabilities: ["gpu"]
+
+    restart: unless-stopped
+
